@@ -18,10 +18,12 @@ export const listInsights = async (_req, res) =>
 // ---- Admin
 export const projectsAdmin = createCrud(Project, {
   sort: { order: 1, createdAt: -1 },
-  fields: ["title", "slug", "category", "summary", "description", "tags", "year", "accent", "link", "featured", "published", "order"]
+  fields: ["title", "slug", "category", "summary", "description", "tags", "year", "accent", "link", "featured", "published", "order"],
+  activityPrefix: "project"
 });
 
 export const insightsAdmin = createCrud(Insight, {
   sort: { publishedAt: -1 },
-  fields: ["title", "slug", "category", "excerpt", "readTime", "url", "published", "publishedAt"]
+  fields: ["title", "slug", "category", "excerpt", "readTime", "url", "published", "publishedAt"],
+  activityPrefix: "insight"
 });

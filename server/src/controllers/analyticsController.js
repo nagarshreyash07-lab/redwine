@@ -1,5 +1,6 @@
 import AnalyticsEvent from "../models/AnalyticsEvent.js";
 import AnalyticsVisitor from "../models/AnalyticsVisitor.js";
+import ModerationLog from "../models/ModerationLog.js";
 
 const UUID = /^[\da-f]{8}-([\da-f]{4}-){3}[\da-f]{12}$/i;
 const PATH = /^\/(?:[a-zA-Z0-9_-]+\/?)*$/;
@@ -122,5 +123,6 @@ export async function getAnalytics(req, res) {
 
 export async function deleteAnalytics(req, res) {
   const result = await AnalyticsEvent.deleteMany({});
+  if (req.member?._id) await ModerationLog.create({ actor: req.member._id, action: "analytics_cleared", reason: "Admin cleared analytics events" });
   res.json({ deleted: result.deletedCount });
 }

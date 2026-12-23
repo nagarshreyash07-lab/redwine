@@ -5,7 +5,7 @@ export default function ProtectedRoute({ children, requireAdmin = false }) {
   const { user, loading, isAdmin, profileLoading, profileError } = useAuth();
   const location = useLocation();
 
-  if (loading || (requireAdmin && user && profileLoading)) return <div className="route-loader">Loading RÉDWÍNE…</div>;
+  if (loading || (user && profileLoading)) return <div className="route-loader">Loading RÉDWÍNE…</div>;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
 
   if (requireAdmin && !isAdmin) {

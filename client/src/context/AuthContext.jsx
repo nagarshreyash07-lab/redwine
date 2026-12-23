@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
 
@@ -26,6 +27,7 @@ export function AuthProvider({ children }) {
 
       if (!current) {
         setIsAdmin(false);
+        setProfile(null);
         setProfileLoading(false);
         setProfileError("");
         return;
@@ -39,9 +41,11 @@ export function AuthProvider({ children }) {
         const res = await apiRequest("/users/me");
         if (currentRequestId !== requestId || auth.currentUser?.uid !== current.uid) return;
         setIsAdmin(Boolean(res.isAdmin));
+        setProfile(res.user || null);
       } catch (error) {
         if (currentRequestId !== requestId || auth.currentUser?.uid !== current.uid) return;
         setIsAdmin(false);
+        setProfile(null);
         setProfileError(error.message);
       } finally {
         if (currentRequestId === requestId && auth.currentUser?.uid === current.uid) {
@@ -63,12 +67,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(() => ({
-    user, loading, isAdmin, profileLoading, profileError, register,
+    user, loading, isAdmin, profile, profileLoading, profileError, register,
     login: async (email, password) => (await signInWithEmailAndPassword(auth, email, password)).user,
     loginWithGoogle: async () => (await signInWithPopup(auth, googleProvider)).user,
     logout: () => signOut(auth),
     resetPassword: (email) => sendPasswordResetEmail(auth, email)
-  }), [user, loading, isAdmin, profileLoading, profileError, register]);
+  }), [user, loading, isAdmin, profile, profileLoading, profileError, register]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

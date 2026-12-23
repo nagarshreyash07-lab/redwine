@@ -20,10 +20,14 @@ function providerLabel(provider) {
 export default function UserDirectory() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("lastSignInAt");
+  const [direction, setDirection] = useState("desc");
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [updating, setUpdating] = useState("");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -37,12 +41,12 @@ export default function UserDirectory() {
     let active = true;
     setLoading(true);
     setError("");
-    apiRequest(`/admin/users?page=${page}&limit=${PAGE_SIZE}&search=${encodeURIComponent(search)}`)
+    apiRequest(`/admin/users?page=${page}&limit=${PAGE_SIZE}&search=${encodeURIComponent(search)}&status=${statusFilter}&sortBy=${sortBy}&direction=${direction}`)
       .then((result) => { if (active) setData(result); })
       .catch((requestError) => { if (active) setError(requestError.message || "Unable to load user accounts."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page, search]);
+  }, [page, search, statusFilter, sortBy, direction]);
 
   const total = data?.total ?? 0;
   const pages = Math.max(1, data?.pages || 1);
@@ -60,21 +64,26 @@ export default function UserDirectory() {
         <div className={styles.total}><strong>{total.toLocaleString()}</strong><span>accounts</span></div>
       </header>
 
-      <label className={styles.search}>
-        <Search size={17} aria-hidden="true" />
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name or email" aria-label="Search users by name or email" />
-      </label>
+      <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
+        <label className={styles.search} style={{flex:1}}>
+          <Search size={17} aria-hidden="true" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name or email" aria-label="Search users by name or email" />
+        </label>
+        <select aria-label="Filter member status" value={statusFilter} onChange={(event)=>{setStatusFilter(event.target.value);setPage(1);}} style={{padding:"10px 12px",borderRadius:10,border:"1px solid var(--line)",background:"transparent",color:"inherit"}}><option value="all">All members</option><option value="active">Active</option><option value="suspended">Suspended</option></select>
+        <select aria-label="Sort members" value={sortBy} onChange={(event)=>{setSortBy(event.target.value);setPage(1);}} style={{padding:"10px 12px",borderRadius:10,border:"1px solid var(--line)",background:"transparent",color:"inherit"}}><option value="lastSignInAt">Last sign-in</option><option value="createdAt">Registration date</option><option value="displayName">Name</option></select>
+        <select aria-label="Member sort direction" value={direction} onChange={(event)=>{setDirection(event.target.value);setPage(1);}} style={{padding:"10px 12px",borderRadius:10,border:"1px solid var(--line)",background:"transparent",color:"inherit"}}><option value="desc">Descending</option><option value="asc">Ascending</option></select>
+      </div>
 
       {error && <p className={styles.error} role="alert">{error}</p>}
 
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
-            <tr><th>Account</th><th>Last sign-in</th><th>Method</th><th>Email status</th></tr>
+            <tr><th>Account</th><th>Last sign-in</th><th>Method</th><th>Email status</th><th>Community access</th></tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="4" className={styles.empty}>Loading accounts…</td></tr>
+              <tr><td colSpan="5" className={styles.empty}>Loading accounts…</td></tr>
             ) : data?.users.length ? data.users.map((account, index) => (
               <tr key={`${account.email || "account"}-${index}`}>
                 <td>
@@ -95,9 +104,21 @@ export default function UserDirectory() {
                     {account.emailVerified ? "Verified" : "Unverified"}
                   </span>
                 </td>
+                <td><button type="button" disabled={updating === account._id} onClick={async () => {
+                  const next = account.memberStatus === "suspended" ? "active" : "suspended";
+                  if (next === "suspended" && !window.confirm(`Suspend ${account.displayName || account.email}? They will lose community access.`)) return;
+                  setUpdating(account._id);
+                  try {
+                    await apiRequest(`/admin/users/${account._id}/status`, { method: "PATCH", body: JSON.stringify({ status: next, reason: "Administrator action" }) });
+                    setData((old) => ({ ...old, users: old.users.map((u) => u._id === account._id ? { ...u, memberStatus: next } : u) }));
+                  } catch (e) { setError(e.message); }
+                  finally { setUpdating(""); }
+                }} style={{border:"1px solid var(--line)",borderRadius:99,padding:"6px 10px",background:"transparent",color:account.memberStatus==="suspended"?"#9bd5ad":"#e6a1ad",fontSize:".72rem"}}>
+                  {updating === account._id ? "Saving…" : account.memberStatus === "suspended" ? "Reactivate" : "Suspend"}
+                </button></td>
               </tr>
             )) : (
-              <tr><td colSpan="4" className={styles.empty}>{search ? "No accounts match your search." : "No signed-in accounts recorded yet."}</td></tr>
+              <tr><td colSpan="5" className={styles.empty}>{search ? "No accounts match your search." : "No signed-in accounts recorded yet."}</td></tr>
             )}
           </tbody>
         </table>

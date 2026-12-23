@@ -3,8 +3,12 @@ export function notFound(_req, res) {
 }
 
 export function errorHandler(err, _req, res, _next) {
+  if (err.message === "Origin is not allowed by CORS.") return res.status(403).json({ message: "This origin is not allowed." });
+  if (err.status === 404 && err.code === "ENOENT") return res.status(404).json({ message: "File not found." });
   if (err.type === "entity.parse.failed") return res.status(400).json({ message: "Malformed JSON body" });
-  if (err.type === "entity.too.large") return res.status(413).json({ message: "Request body too large" });
+  if (err.type === "entity.too.large" || err.code === "LIMIT_FILE_SIZE") return res.status(413).json({ message: "Uploaded file or request body is too large." });
+  if (err.code === "LIMIT_UNEXPECTED_FILE" || err.code === "INVALID_IMAGE_TYPE" || err.message?.includes("Only JPEG")) return res.status(400).json({ message: err.message || "Unexpected upload field." });
+  if (err.code === "ENOENT" && err.status === 404) return res.status(404).json({ message: "File not found." });
   if (err.name === "ValidationError") {
     return res.status(400).json({ message: Object.values(err.errors).map((e) => e.message).join(", ") });
   }

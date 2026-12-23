@@ -3,6 +3,7 @@ import Message from "../models/Message.js";
 import Project from "../models/Project.js";
 import Insight from "../models/Insight.js";
 import User from "../models/User.js";
+import ModerationLog from "../models/ModerationLog.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const text = (value) => (typeof value === "string" ? value.trim() : "");
@@ -31,6 +32,7 @@ export async function updateMessage(req, res) {
   const status = req.body?.status === "read" ? "read" : "new";
   const item = await Message.findByIdAndUpdate(req.params.id, { $set: { status } }, { new: true });
   if (!item) return res.status(404).json({ message: "Not found" });
+  await ModerationLog.create({ actor: req.member._id, action: "contact_read", metadata: { targetId: String(item._id) } });
   res.json({ item });
 }
 
@@ -38,6 +40,7 @@ export async function deleteMessage(req, res) {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid identifier" });
   const item = await Message.findByIdAndDelete(req.params.id);
   if (!item) return res.status(404).json({ message: "Not found" });
+  await ModerationLog.create({ actor: req.member._id, action: "contact_deleted", metadata: { targetId: String(item._id) } });
   res.json({ ok: true });
 }
 

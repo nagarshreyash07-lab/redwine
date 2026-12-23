@@ -6,7 +6,7 @@ export async function verifyFirebaseToken(req, res, next) {
   if (!match) return res.status(401).json({ message: "Authentication token required" });
 
   try {
-    const decoded = await firebaseAdmin.auth().verifyIdToken(match[1]);
+    const decoded = await firebaseAdmin.auth().verifyIdToken(match[1], true);
     req.auth = {
       uid: decoded.uid,
       email: decoded.email || null,

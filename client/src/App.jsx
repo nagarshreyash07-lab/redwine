@@ -9,6 +9,9 @@ import NotFound from "./pages/NotFound";
 const Login = lazy(() => import("./pages/Login"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Admin = lazy(() => import("./pages/Admin"));
+const Community = lazy(() => import("./pages/Community"));
+const Updates = lazy(() => import("./pages/Updates"));
+const UpdateDetail = lazy(() => import("./pages/UpdateDetail"));
 
 const Loader = () => <div className="route-loader">Loading RÉDWÍNE…</div>;
 
@@ -38,6 +41,9 @@ export default function App() {
       <Routes>
         <Route element={<SiteLayout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/updates" element={<Updates />} />
+          <Route path="/updates/:slug" element={<UpdateDetail />} />
+          <Route path="/community" element={<ProtectedRoute><Community /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="/login" element={<Login />} />

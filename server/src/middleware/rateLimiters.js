@@ -16,3 +16,9 @@ export const analyticsLimiter = rateLimit({
   ...base, windowMs: 60 * 1000, limit: 120,
   message: { message: "Too many analytics requests. Please try again shortly." }
 });
+
+
+export const uploadLimiter = rateLimit({
+  ...base, windowMs: 60 * 60 * 1000, limit: 20,
+  message: { message: "Upload limit reached. Please try again later." }
+});

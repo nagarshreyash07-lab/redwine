@@ -49,6 +49,8 @@ export default function Navbar() {
           {links.map(([label, id]) => (
             <Link key={id} to={`/#${id}`} onClick={(e) => goTo(e, id)} data-analytics-event="navigation" data-analytics-target={id} className={active === id ? styles.active : ""}>{label}</Link>
           ))}
+          <Link to="/community" className={pathname === "/community" ? styles.active : ""}>Community</Link>
+          <Link to="/updates" className={pathname.startsWith("/updates") ? styles.active : ""}>Updates</Link>
         </div>
 
         <div className={styles.actions}>
@@ -73,6 +75,8 @@ export default function Navbar() {
                 <Link to={`/#${id}`} onClick={(e) => goTo(e, id)} data-analytics-event="navigation" data-analytics-target={id}>{label}</Link>
               </motion.div>
             ))}
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.32, duration: 0.5 }}><Link to="/community">Community</Link></motion.div>
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38, duration: 0.5 }}><Link to="/updates">Updates</Link></motion.div>
             <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.36, duration: 0.5 }}>
               <Link to={user ? "/profile" : "/login"} className={styles.sheetMuted}>{user ? "Profile" : "Sign in"}</Link>
             </motion.div>

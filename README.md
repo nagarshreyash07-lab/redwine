@@ -1,78 +1,106 @@
-# RÉDWÍNE — MERN + Firebase
+# RÉDWÍNE — React + Express + MongoDB + Firebase
 
-Animated, responsive technology-company website with a real backend and a private admin workspace.
+RÉDWÍNE is an existing technology and project-building website with a Firebase-authenticated member area, community messaging, public updates/events, and an admin workspace.
 
-**Stack:** React 19 · Vite · CSS Modules · Framer Motion · Express 5 · MongoDB/Mongoose · Firebase Auth
+## Stack
 
-## Quick start
-```bash
-npm run install:all
-cp client/.env.example client/.env      # Firebase web config + VITE_API_URL
-cp server/.env.example server/.env      # MongoDB, Firebase Admin, ADMIN_EMAILS
-npm run seed --prefix server            # optional: sample projects & insights
-npm run dev                             # client :5173, API :5000
-```
-The public site works even if the API is offline (it falls back to bundled content).
+- React 19, Vite, React Router
+- CSS Modules (no Tailwind)
+- Express 5, Node.js, Socket.IO
+- MongoDB Community Server, Mongoose
+- Firebase Authentication and Firebase Admin SDK
+- Local public image storage for admin-uploaded cover/media assets
 
-## Firebase
-1. Create a project → add a Web App → copy its config into `client/.env`.
-2. Authentication → enable **Email/Password** and **Google**; add `localhost` to Authorized domains.
-3. Service account (Project settings → Service accounts): set `GOOGLE_APPLICATION_CREDENTIALS` to the JSON path (keep it outside the repo) **or** `FIREBASE_SERVICE_ACCOUNT_JSON` in a secure host.
+## Project layout
 
-## Admin access
-Decided on the **server only**. A user is admin if either:
-- their **verified** email is listed in `ADMIN_EMAILS` (comma-separated), or
-- they have the Firebase custom claim `{ admin: true }`.
-
-Sign in at `/login` → `/admin` to manage projects, insights and contact messages.
-
-## Project structure
-```
-client/src
-  components/
-    layout/      Navbar, Footer, analytics consent/tracking, ScrollProgress, SiteLayout
-    sections/    Hero, About, Capabilities, Projects, Manifesto, Process, Insights, Contact
-    ui/          Button, Reveal, SectionHeading, Counter, Marquee
-    graphics/    ParticleField (canvas), HeroOrb (CSS 3D), ProjectArt (generative SVG)
-    admin/       Overview, AnalyticsDashboard, ResourceManager, MessagesInbox
-  pages/         Home, Login, Profile, Admin, NotFound
-  hooks/         useContent (API + fallback), useActiveSection
-  data/          content.js  ← default copy, stats, sample projects
-  context/       AuthContext (Firebase + server-side isAdmin)
-  services/      api.js, analytics.js
-server/src
-  config/ models/ (including anonymous analytics) controllers/ middleware/ routes/ utils/ seed.js
+```text
+client/                 React/Vite application
+  src/pages/            Public, community, update and admin pages
+  src/components/       Site, UI and admin components
+  src/context/          Firebase auth/profile context
+  src/services/         API and Socket.IO clients
+server/                 Express/Socket.IO backend
+  src/config/           Firebase, MongoDB, upload configuration
+  src/controllers/      API business logic
+  src/middleware/       Authentication, roles, rate limits, errors
+  src/models/           Mongoose schemas
+  src/routes/           API routes
+  src/sockets/          Socket.IO community handlers
+  test/                 Node built-in unit tests
 ```
 
-## API
-| Method | Path | Access |
-|---|---|---|
-| GET | `/api/health` | public |
-| GET | `/api/projects`, `/api/projects/:slug`, `/api/insights` | public (published only) |
-| POST | `/api/contact` | public, rate-limited (5/hr), honeypot, validated |
-| POST | `/api/analytics/consent` · `/api/analytics/events` | public, rate-limited; activity requires visitor consent |
-| GET | `/api/users/me` | signed-in → `{ user, isAdmin }` |
-| GET | `/api/admin/stats` | admin |
-| GET | `/api/admin/analytics?days=7\|30\|90\|365` | admin |
-| DELETE | `/api/admin/analytics/events` | admin; clears recorded activity, retains consent preferences |
-| GET | `/api/admin/users?page=1&limit=20&search=` | admin; paginated account and last sign-in directory |
-| GET/POST | `/api/admin/projects` · `/api/admin/insights` | admin |
-| PATCH/DELETE | `/api/admin/projects/:id` · `/api/admin/insights/:id` | admin |
-| GET | `/api/admin/messages` | admin |
-| PATCH/DELETE | `/api/admin/messages/:id` | admin |
+## Local development
 
-Security: Helmet, CORS allow-list, 100 kb body limit, global + contact + analytics rate limits, whitelisted fields on every write.
+1. Install Node.js LTS and MongoDB Community Server.
+2. Start MongoDB locally (loopback only).
+3. Install dependencies:
 
-## Privacy-friendly analytics
-Analytics is disabled until a visitor opts in using the consent panel or the footer's **Privacy & analytics** setting. It records anonymous page and section views, navigation and content clicks, selected site-control interactions, and the count of successful contact submissions. Analytics requests are sent without Firebase credentials; records contain no form contents, names, email addresses, IP addresses, content titles, or query strings. Visitors can withdraw consent, which deletes their recorded activity. Records do not expire automatically; an admin can clear all activity from the Analytics dashboard. Visitor consent preferences remain saved when event data is cleared.
+```powershell
+npm install
+npm install --prefix server
+npm install --prefix client
+```
 
-## Customising
-- Copy, stats and sample projects: `client/src/data/content.js` (and `server/src/seed.js`).
-- Colours, fonts, spacing: `client/src/styles/variables.css`.
-- Animations respect `prefers-reduced-motion`.
+4. Copy `client/.env.example` to `client/.env` and fill in the Firebase web app values.
+5. Copy `server/.env.example` to `server/.env` and fill in MongoDB and Firebase Admin values.
+6. Start both applications from the repository root:
 
-## Before going live
-- Replace the **placeholder stats and sample projects/insights** with real ones.
-- Set `CLIENT_ORIGIN` to your production domain and add it to Firebase Authorized domains.
-- Contact messages are stored in MongoDB; add email notification (e.g. Resend/SendGrid) if you want alerts.
-- Add tests, SEO/OG image and your deployment pipeline. Review analytics consent and retention copy for your jurisdiction before launch.
+```powershell
+npm run dev
+```
+
+Client: `http://localhost:5173`  
+API: `http://localhost:5000/api/health`
+
+The server can also be started with `npm run start --prefix server`.
+
+### Package lock note
+
+The client package manifest includes `socket.io-client`, but the client lockfile in the uploaded archive did not contain that dependency. The server lockfile also lacks the Socket.IO package tree. Run `npm install --prefix client` and `npm install --prefix server` with npm registry access to regenerate both lockfiles before using `npm ci`. The authoring environment could not reach `registry.npmjs.org`, so lockfile regeneration could not be completed here. The server package no longer requires Multer; its upload middleware uses Node built-ins.
+
+## Firebase setup
+
+- Enable Email/Password and Google providers if both are required by your sign-in page.
+- Add localhost and the deployed Vercel hostname to Firebase Authentication authorized domains.
+- Configure Firebase Admin credentials on the backend only.
+- Never store Firebase passwords in MongoDB. Firebase Authentication remains the password and identity provider.
+- Admin authorization is enforced on the server through a verified-email allowlist or Firebase custom claim.
+
+## Core API surface
+
+- Public: health, projects, insights, contact, analytics consent/events, updates, events.
+- Signed in: member profile sync and community channel/message endpoints.
+- Admin: stats, analytics, users and member status, project/insight management, contact inbox, uploads, updates/events, community moderation, and activity log.
+- Socket.IO: Firebase-authenticated channel join, persistent message send, message events, presence.
+
+See `AUDIT_REPORT.md` and `IMPLEMENTATION_STATUS.md` for the source audit and verified/unverified testing record. The `COMMUNITY_PHASE2.md` file documents the current community API and event contract.
+
+## Tests
+
+Run backend unit tests:
+
+```powershell
+npm test --prefix server
+```
+
+Run backend syntax checks:
+
+```powershell
+Get-ChildItem server\src,server\test -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName }
+```
+
+The included automated tests cover helper functions and the bounded upload parser/signature recognition. They do not replace live MongoDB, Firebase, Socket.IO, browser, or deployment integration tests.
+
+## Windows hosting and deployment
+
+Follow `WINDOWS_LOCAL_HOSTING.md` for MongoDB service setup, local-only database binding, backend environment, Cloudflare Tunnel, Vercel, Task Scheduler, backup, restore, and troubleshooting.
+
+## Security notes
+
+- Never expose MongoDB port 27017.
+- Never commit `.env`, service-account files, tokens, private keys, or user-uploaded data.
+- `server/storage/uploads` is for public cover/media only; do not put private documents there.
+- Use HTTPS for the deployed frontend and tunnel.
+- Configure `CLIENT_ORIGIN` with exact allowed origins.
+- Back up MongoDB and `server/storage/uploads` separately.
+- A Windows PC + Quick Tunnel has no uptime guarantee and may require manual Vercel updates after tunnel restarts.
